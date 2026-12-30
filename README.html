@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>ripej</title>
+</head>
+<body>
+<h1>ripej</h1>
+<p>ripej checks network identifiers for subnet sort problems and prints a short, stable report you can diff in CI.</p>
+<p>ripej: compact net utility for subnet sort (python)</p>
+<h2>Links</h2>
+<ul>
+<li><a href="https://github.com/gomyx/tupim/releases">Releases</a> and <a href="https://github.com/gomyx/tupim/wiki">wiki</a></li>
+</ul>
+<h2>Usage</h2>
+<pre><code class="language-sh">python -m ripej input.net</code></pre>
+<p>Or from code:</p>
+<pre><code class="language-python">from main import run
+
+status = run(["--fix", "data.net"])
+print(status)</code></pre>
+<p>Exit status is 0 when every record passes, 1 when something needs attention, 2 on bad input.</p>
+<h2>Why</h2>
+<p>Two details cause most bugs here. First, IPv6 addresses have several valid textual forms for the same value. Second, leading zeros in dotted IPv4 are octal to some libraries.</p>
+<h2>Install</h2>
+<pre><code class="language-sh">pip install git+https://github.com/gomyx/tupim</code></pre>
+<p>No runtime dependencies. Tested with Python 3.10+.</p>
+<h2>Edge cases it handles</h2>
+<ul>
+<li>4-byte ASNs can be written as plain integers or in asdot notation.</li>
+<li>CIDR blocks with host bits set are accepted by some tools and rejected by others.</li>
+<li>Zone identifiers such as %eth0 are part of link-local IPv6 text.</li>
+</ul>
+<h2>Options</h2>
+<table>
+<thead><tr><th>Flag</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><code>--max N</code></td><td>stop after N records</td></tr>
+<tr><td><code>--quiet</code></td><td>print nothing, only set the exit code</td></tr>
+<tr><td><code>--stdin</code></td><td>read from standard input instead of a file</td></tr>
+<tr><td><code>--report json</code></td><td>print findings as one JSON object per line</td></tr>
+</tbody>
+</table>
+<h2>Limitations</h2>
+<p>It does not try to repair every malformed record; it reports what it cannot handle.</p>
+<h2>FAQ</h2>
+<p><strong>Is the output stable?</strong> Yes. Findings are sorted, so two runs over the same input produce identical output.</p>
+<p><strong>Why not use a bigger library?</strong> Use one if you already depend on it. This is for scripts and CI jobs where a single file is easier to audit.</p>
+<h2>Contributing</h2>
+<p>Small pull requests with a test case are welcome.</p>
+<h2>Background</h2>
+<p>IPv6 addresses have several valid textual forms for the same value. Leading zeros in dotted IPv4 are octal to some libraries. 4-byte ASNs can be written as plain integers or in asdot notation. CIDR blocks with host bits set are accepted by some tools and rejected by others. Zone identifiers such as %eth0 are part of link-local IPv6 text. Private and reserved ranges change slowly but do change (RFC 6890 and successors).</p>
+<h2>Example report</h2>
+<pre><code>ripej: record 1: warn - IPv6 addresses have several valid textual forms for the same
+ripej: record 2: warn - leading zeros in dotted IPv4 are octal to some libraries
+ripej: record 3: ok - 4-byte ASNs can be written as plain integers or in asdot not
+ripej: record 4: fix - CIDR blocks with host bits set are accepted by some tools an
+ripej: record 5: fix - zone identifiers such as %eth0 are part of link-local IPv6 t
+ripej: record 6: fix - private and reserved ranges change slowly but do change (RFC</code></pre>
+<h2>Testing</h2>
+<p>The test suite feeds each edge case above through the main.py entry point and compares the report byte for byte with a stored expectation. Add a fixture and an expected report for every bug you fix.</p>
+<h2>Design choices</h2>
+<p>The parser never guesses silently; it reports ambiguity. Defaults are strict; flags relax them. Errors go to stderr and findings to stdout.</p>
+<h2>Changelog</h2>
+<ul>
+<li>0.1.0: first release.</li>
+</ul>
+</body>
+</html>
