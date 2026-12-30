@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>nusoz</title>
+</head>
+<body>
+<h1>nusoz</h1>
+<p>Use nusoz when you want crc guard on archives to fail loudly in CI instead of quietly in production.</p>
+<p>Crc guard checks for archives (python, single file, no dependencies)</p>
+<h2>Links</h2>
+<ul>
+<li><a href="https://github.com/gomyx/tupim/releases">Releases</a> and <a href="https://github.com/gomyx/tupim/wiki">wiki</a></li>
+</ul>
+<h2>The problem</h2>
+<p>ZIP file names have no fixed encoding unless the UTF-8 flag is set. That alone justifies a check. Add the fact that tar stores Unix permissions and owners that zip usually does not.</p>
+<h2>Setup</h2>
+<pre><code class="language-sh">pip install git+https://github.com/gomyx/tupim</code></pre>
+<p>Zero dependencies; requires Python 3.10 or newer.</p>
+<h2>Quick start</h2>
+<pre><code class="language-sh">python -m nusoz sample.zip</code></pre>
+<p>From code:</p>
+<pre><code class="language-python">from main import run
+
+code = run(["--stop", "sample.zip"])
+raise SystemExit(code)</code></pre>
+<p>Returns 0 if nothing was found, 1 if any check failed, 2 if the input could not be read.</p>
+<h2>Command-line options</h2>
+<table>
+<thead><tr><th>Option</th><th>Effect</th></tr></thead>
+<tbody>
+<tr><td><code>--from-stdin</code></td><td>take input on standard input</td></tr>
+<tr><td><code>--stop</code></td><td>halt after the first failing check</td></tr>
+<tr><td><code>--first N</code></td><td>check only the first N entrys</td></tr>
+<tr><td><code>--no-output</code></td><td>only the exit status matters</td></tr>
+</tbody>
+</table>
+<h2>Checks</h2>
+<ul>
+<li>The central directory at the end of a zip is the authoritative index.</li>
+<li>A small archive can expand to a huge size (decompression bombs).</li>
+<li>Entries with ../ in the name can write outside the target directory (zip slip).</li>
+</ul>
+<h2>Common questions</h2>
+<p><strong>CI friendly?</strong> Yes; exit status plus optional JSON.</p>
+<p><strong>Does it touch the original archives?</strong> Never. Fixes, if requested, go to a new file.</p>
+<p><strong>Large inputs?</strong> It reads entrys incrementally, so memory use stays low.</p>
+<p><strong>Why not a full framework?</strong> This is meant to be dropped into a script without adding a dependency tree.</p>
+<h2>Not supported</h2>
+<p>Pathological inputs may be slow; correctness wins.</p>
+<h2>Reporting issues</h2>
+<p>Open an issue with the smallest entry that shows the problem.</p>
+<h2>Reference</h2>
+<p>ZIP file names have no fixed encoding unless the UTF-8 flag is set. Tar stores Unix permissions and owners that zip usually does not. The central directory at the end of a zip is the authoritative index. A small archive can expand to a huge size (decompression bombs). Entries with ../ in the name can write outside the target directory (zip slip). Timestamps in zip have two-second resolution and no time zone.</p>
+<h2>Example run</h2>
+<pre><code>[WARN] nusoz entry=1 ZIP file names have no fixed encoding unless the UTF-8 flag 
+[FIXABLE] nusoz entry=2 tar stores Unix permissions and owners that zip usually does
+[WARN] nusoz entry=3 the central directory at the end of a zip is the authoritati
+[FIXABLE] nusoz entry=4 a small archive can expand to a huge size (decompression bom
+[WARN] nusoz entry=5 entries with ../ in the name can write outside the target di
+[WARN] nusoz entry=6 timestamps in zip have two-second resolution and no time zon
+[OK] nusoz entry=7 ZIP file names have no fixed encoding unless the UTF-8 flag </code></pre>
+<h2>How it is tested</h2>
+<p>Tests run every check against small inputs and compare the result with a golden file. Regressions get a new golden file.</p>
+<h2>Principles</h2>
+<p>Fails closed; options open it up. Everything is a command-line option. Unclear input is flagged rather than interpreted.</p>
+<h2>Releases</h2>
+<ul>
+<li>0.1.0 published as a GitHub release.</li>
+</ul>
+</body>
+</html>
